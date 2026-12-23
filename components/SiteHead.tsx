@@ -3,7 +3,7 @@ import Head from "next/head";
 import { PageInfo } from "@/typings";
 import { VersionId, versions } from "@/utils/versions";
 
-const SITE = "https://shubhamjhamb.vercel.app";
+const SITE = "https://www.shubhamjhamb.ca";
 
 const SiteHead = ({
   pageInfo,

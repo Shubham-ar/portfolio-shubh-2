@@ -103,24 +103,13 @@ export const buildCommands = (
       name: "skills",
       description: "What I work with",
       run: () => ({
-        call: "Bash(ls -S ~/skills)",
+        call: "Bash(ls ~/skills)",
         summary: `${plural(skills.length, "skill")} installed`,
         body: (
           <div className="grid sm:grid-cols-2 gap-x-8">
-            {[...skills]
-              .sort((a, b) => b.progress - a.progress)
-              .map((s) => (
-                <div key={s._id} className="flex gap-2 whitespace-nowrap">
-                  <span className="w-[11ch] shrink-0">{s.title}</span>
-                  <span aria-hidden="true" className="text-[#7cc4d4]">
-                    {"■".repeat(Math.round(s.progress / 10))}
-                    <span className="text-neutral-700">
-                      {"■".repeat(10 - Math.round(s.progress / 10))}
-                    </span>
-                  </span>
-                  <span className="text-neutral-400">{s.progress}%</span>
-                </div>
-              ))}
+            {skills.map((s) => (
+              <div key={s._id}>{s.title}</div>
+            ))}
           </div>
         ),
       }),

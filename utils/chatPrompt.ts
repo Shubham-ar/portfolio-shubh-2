@@ -49,8 +49,8 @@ Background: ${pageInfo.backgroundInformation}
 Experience, newest first:
 ${jobs.join("\n")}
 
-Skills with self-rated proficiency:
-${skills.map((s) => `${s.title} ${s.progress}%`).join(", ")}
+Skills:
+${titles(skills)}
 
 Projects:
 ${work.join("\n")}

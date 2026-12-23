@@ -58,11 +58,6 @@ const Bullets = ({ items }: { items: string[] }) => (
   </ul>
 );
 
-const bar = (level: number) => {
-  const filled = Math.round(level / 5);
-  return "█".repeat(filled) + "░".repeat(20 - filled);
-};
-
 const handle = (url: string) => {
   try {
     return new URL(url).pathname.replace(/^\/|\/$/g, "");
@@ -163,8 +158,8 @@ export const buildTabs = ({
       items: skills.map((s) => ({
         key: s._id,
         label: s.title,
-        value: `${bar(s.progress)} ${s.progress}%`,
-        help: `${s.title}\n\nProficiency: ${s.progress}%\nModule status: OK`,
+        value: "Installed",
+        help: `${s.title}\n\nModule status: OK`,
       })),
     },
     {

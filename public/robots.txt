@@ -4,4 +4,4 @@ Allow: /api/og
 Disallow: /api/
 Disallow: /studio
 
-Sitemap: https://shubhamjhamb.vercel.app/sitemap.xml
+Sitemap: https://www.shubhamjhamb.ca/sitemap.xml

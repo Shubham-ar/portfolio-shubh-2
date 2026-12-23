@@ -15,16 +15,16 @@
     "@heroicons/react": "^2.1.1",
     "@portabletext/react": "^3.0.11",
     "@sanity/image-url": "^1.0.2",
-    "@sanity/vision": "^3.26.1",
+    "@sanity/vision": "^4.22.1",
     "framer-motion": "^10.18.0",
-    "next": "14.2.35",
-    "next-sanity": "^7.0.17",
-    "react": "^18",
-    "react-dom": "^18",
+    "next": "15.5.31",
+    "next-sanity": "^11.6.13",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "react-hook-form": "^7.49.3",
     "react-simple-typewriter": "^5.0.1",
-    "sanity": "^3.26.1",
-    "styled-components": "^6.1.8"
+    "sanity": "^4.22.1",
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
     "@types/node": "^20",

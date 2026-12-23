@@ -1,10 +1,10 @@
 import React from "react";
 import { motion } from "framer-motion";
-type Props = {};
 
-function BackgroundCircles({}: Props) {
+function BackgroundCircles() {
   return (
     <motion.div
+      aria-hidden="true"
       initial={{
         opacity: 0,
       }}
@@ -16,33 +16,13 @@ function BackgroundCircles({}: Props) {
       transition={{
         duration: 2.5,
       }}
-      className="relative flex justify-center items-center"
+      className="relative flex justify-center items-center pointer-events-none"
     >
-      <div
-        className="absolute border border-[#22262D] opacity-30 rounded-full h-[200px] w-[200px] mt-64 md:mt:52 
-            animate-ping"
-      />
-      <div />
-      <div
-        className="absolute border border-[#22262D] opacity-30 rounded-full h-[300px] w-[300px] mt-64 md:mt:52 
-            animate-ping"
-      />
-      <div />
-      <div
-        className="absolute border border-[#22262D]  opacity-30 rounded-full h-[500px] w-[500px] mt-64 md:mt:52 
-            animate-ping"
-      />
-      <div />
-      <div
-        className="absolute border border-[#2C6975] opacity-20 h-[510px] w-[510px] md:h-[650px] md:w-[650px] 
-            animate-pulse mt-64 md:mt:52 rounded-full"
-      />
-      <div />
-      <div
-        className="absolute border border-[#22262D] opacity-30 rounded-full h-[800px] w-[800px] mt-64 md:mt:52 
-            animate-ping"
-      />
-      <div />
+      <div className="absolute border border-[#22262D] opacity-30 rounded-full h-[200px] w-[200px] mt-64 motion-safe:animate-ping" />
+      <div className="absolute border border-[#22262D] opacity-30 rounded-full h-[300px] w-[300px] mt-64 motion-safe:animate-ping" />
+      <div className="absolute border border-[#22262D] opacity-30 rounded-full h-[500px] w-[500px] mt-64 motion-safe:animate-ping" />
+      <div className="absolute border border-[#2C6975] opacity-20 rounded-full h-[510px] w-[510px] md:h-[650px] md:w-[650px] mt-64 motion-safe:animate-pulse" />
+      <div className="absolute border border-[#22262D] opacity-30 rounded-full h-[800px] w-[800px] mt-64 motion-safe:animate-ping" />
     </motion.div>
   );
 }

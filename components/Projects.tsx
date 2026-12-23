@@ -1,7 +1,11 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { Project } from "@/typings";
-import { urlFor } from "@/sanity";
+import { imageUrl } from "@/utils/imageUrl";
+import { realLink } from "@/utils/format";
+import TechIcons from "./TechIcons";
+
 type Props = {
   projects: Project[];
 };
@@ -11,65 +15,62 @@ const Projects = ({ projects }: Props) => {
     <motion.div
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
+      viewport={{ once: true }}
       transition={{ duration: 1.5 }}
-      className="h-screen flex relative flex-col overflow-hidden text-left md:text-left xl:flex-row  max-w-[2000px] xl:px-10 min-h-screen justify-center xl:space-y-0 mx-auto items-center"
+      className="section overflow-hidden"
     >
-      <h3 className="absolute top-24 uppercase tracking-[20px] text-gray-500 text-xl md:text-2xl">
-        PROJECTS
-      </h3>
+      <div className="absolute top-[30%] left-0 w-full h-[400px] bg-[#2C6975]/10 -skew-y-12" />
 
-      <div
-        className="relative w-full flex overflow-x-scroll overflow-y-hidden snap-x
-      snap-mandatory z-20 scrollbar-thin
-       scrollbar-track-gray-400/20 scrollbar-thumb-[#2C6975]/80"
-      >
-        {projects?.map((project, i) => (
-          <div
-            key={project?._id}
-            className="w-screen flex-shrink-0 snap-center flex flex-col space-y-5 items-center justify-center p-20 md:p-44 h-screen"
-          >
-            <motion.img
-              initial={{
-                y: -100,
-                opacity: 0,
-              }}
-              whileInView={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{ duration: 1.2 }}
-              viewport={{ once: true }}
-              src={urlFor(project?.image).url()}
-              alt="Image Not Found"
-              className="h-28 xl:h-80 md:h-72 object-contain"
-            />
-            <div className="space-y-5 md:space-y-10 px-0 md:px-10 max-w-6xl">
-              <h4 className="text-lg md:text-2xl lg:text-4xl font-semibold text-center">
+      <h3 className="sectionTitle relative">Projects</h3>
+
+      <div className="relative flex-1 w-full flex items-center overflow-x-auto overflow-y-hidden snap-x snap-mandatory scrollbar-thin scrollbar-track-gray-400/20 scrollbar-thumb-[#2C6975]/80">
+        {projects?.map((project, i) => {
+          const link = realLink(project.linkToBuild);
+          return (
+            <div
+              key={project._id}
+              className="w-full shrink-0 snap-center flex flex-col items-center gap-5 px-6 md:px-20 py-6"
+            >
+              <motion.img
+                initial={{ y: -40, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1.2 }}
+                viewport={{ once: true }}
+                src={imageUrl(project.image, 1000)}
+                alt={`Screenshot of ${project.title.trim()}`}
+                className="w-full h-32 md:h-[32vh] md:max-h-80 object-contain"
+              />
+              <h4 className="text-lg md:text-2xl lg:text-3xl font-semibold text-center">
                 <span className="underline decoration-[#2C6975]/50">
-                  Project {i + 1} of {projects?.length}:
+                  Project {i + 1} of {projects.length}:
                 </span>{" "}
-                {project?.title}
+                {project.title}
               </h4>
 
-              <div className="flex items-center- space-x-2 justify-center">
-                {project?.technologies.map((technology) => (
-                  <img
-                    className="h-10 w-10 rounded-full object-cover"
-                    key={technology._id}
-                    src={urlFor(technology.image).url()}
-                    alt="Image not Found"
-                  />
-                ))}
-              </div>
+              <TechIcons
+                technologies={project.technologies}
+                className="justify-center"
+              />
 
-              <p className="text-sm md:text-md lg:text-lg text-justify ">
-                {project?.summary}
+              <p className="max-w-4xl text-sm md:text-base whitespace-pre-line">
+                {project.summary?.trim().replace(/\n{2,}/g, "\n")}
               </p>
+
+              {link && (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-semibold text-[#2C6975] hover:underline"
+                >
+                  View project
+                  <ArrowTopRightOnSquareIcon className="h-5 w-5" />
+                </a>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className="w-full absolute top-[30%] bg-[#2C6975]/10 left-0 h-[400px] -skew-y-12"></div>
     </motion.div>
   );
 };

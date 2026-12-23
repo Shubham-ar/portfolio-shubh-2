@@ -1,14 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { groq } from "next-sanity";
-import { SanityClient } from "../../sanity";
-import { Project } from "../../typings";
-
-const query = groq`
-    *[_type == 'project'] {
-      ...,
-      technologies[]->
-    }
-`;
+import { fetchProjects } from "@/utils/fetchProjects";
+import { Project } from "@/typings";
 
 type Data = {
   projects: Project[];
@@ -18,6 +10,5 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<Data>
 ) {
-  const projects: Project[] = await SanityClient.fetch(query);
-  res.status(200).json({ projects });
+  res.status(200).json({ projects: await fetchProjects() });
 }

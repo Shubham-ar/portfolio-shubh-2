@@ -3,13 +3,24 @@
 @tailwind utilities;
 
 @layer components {
+  /* Full-height section that grows when its content doesn't fit.
+     Padding clears the fixed header and the home button. */
+  .section {
+    @apply relative flex flex-col items-center min-h-svh w-full mx-auto pt-24 pb-24;
+  }
+
+  .sectionTitle {
+    @apply shrink-0 uppercase text-center text-gray-500 text-xl md:text-2xl
+    tracking-[10px] pl-[10px] md:tracking-[20px] md:pl-[20px];
+  }
+
   .heroButton {
-    @apply px-3 md:px-6 py-2 border border-[#F8F8F8] rounded-full uppercase text-xs tracking-widest text-gray-500 transition-all hover:border-[#2C6975]/40 hover:text-[#2C6975]/40;
+    @apply inline-block px-3 md:px-6 py-2 border border-transparent rounded-full uppercase text-xs tracking-widest text-gray-500 transition-all hover:border-[#2C6975]/40 hover:text-[#2C6975];
   }
 
   .contactInput {
-    @apply outline-none border-b-2 bg-slate-400/20 rounded-lg px-6 py-3 md:py-4
-    text-gray-500 placeholder-gray-500 transition-all focus:border-[#2C6975]/40
-    focus:text-[#2C6975]/40 hover:border-[#2C6975]/40;
+    @apply w-full outline-none border-b-2 border-transparent bg-slate-400/20 rounded-lg px-6 py-3
+    text-gray-700 placeholder-gray-500 transition-all focus:border-[#2C6975]
+    hover:border-[#2C6975]/40;
   }
 }

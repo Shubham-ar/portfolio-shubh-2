@@ -43,9 +43,9 @@ export interface Experience extends SanityBody {
   _type: "experience";
   company: string;
   companyImage: Image;
-  dateStarted: date;
-  dateEnded: date;
-  isCurrentlyWorkingHere: boolean;
+  dateStarted: string;
+  dateEnded?: string;
+  isCurrentlyWorkingHere?: boolean;
   jobTitle: string;
   points: string[];
   technologies: Technology[];
@@ -54,7 +54,7 @@ export interface Experience extends SanityBody {
 export interface Project extends SanityBody {
   _type: "project";
   title: string;
-  linkToBuild: string;
+  linkToBuild?: string;
   image: Image;
   summary: string;
   technologies: Technology[];

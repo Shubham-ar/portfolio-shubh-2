@@ -1,14 +1,10 @@
-import { Project } from "../typings";
+import { groq } from "next-sanity";
+import { SanityClient } from "@/sanity";
+import { Project } from "@/typings";
 
-export const fetchProjects = async () => {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL}/api/getProjects`
-  );
+const query = groq`*[_type == "project"] {
+  ...,
+  "technologies": coalesce(technologies[]->, [])
+}`;
 
-  const data = await res.json();
-  const projects: Project[] = data.projects;
-
-  // console.log('fetching', projects);
-
-  return projects;
-};
+export const fetchProjects = (): Promise<Project[]> => SanityClient.fetch(query);

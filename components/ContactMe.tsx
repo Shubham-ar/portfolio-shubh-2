@@ -2,8 +2,12 @@ import React from "react";
 import { motion } from "framer-motion";
 import { PhoneIcon, MapPinIcon, EnvelopeIcon } from "@heroicons/react/24/solid";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { PageInfo } from "@/typings";
+import { formatPhone } from "@/utils/format";
 
-type Props = {};
+type Props = {
+  pageInfo: PageInfo;
+};
 
 type Inputs = {
   name: string;
@@ -11,80 +15,103 @@ type Inputs = {
   subject: string;
   message: string;
 };
-const ContactMe = (props: Props) => {
+
+const iconClass = "text-[#2C6975] h-6 w-6 shrink-0 motion-safe:animate-pulse";
+const rowClass = "flex items-center gap-4 justify-center";
+
+const ContactMe = ({ pageInfo }: Props) => {
   const { register, handleSubmit } = useForm<Inputs>();
 
-  const onSubmit: SubmitHandler<Inputs> = (formData) => {
-    window.location.href = `mailto:shubham.yyz@aol.com?subject=${formData.subject}&body==Hi, my mame is ${formData.name}. ${formData.message}(${formData.email})`;
+  const onSubmit: SubmitHandler<Inputs> = ({ name, email, subject, message }) => {
+    const body = `Hi, my name is ${name}.\n\n${message}\n\n(${email})`;
+    window.location.href = `mailto:${pageInfo.email}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
   };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
+      viewport={{ once: true }}
       transition={{ duration: 1.5 }}
-      className="h-screen flex relative flex-col text-center md:text-left md:flex-row max-w-7xl px-10 justify-evenly mx-auto items-center"
+      className="section max-w-7xl px-6 md:px-10"
     >
-      <h3 className="absolute top-20 md:top-24 uppercase tracking-[20px] text-gray-500 text-xl md:text-2xl">
-        CONTACT
-      </h3>
-      <div className="flex flex-col space-y-4 md:space-y-5 lg:space-y-6 xl:space-y-6 2xl:space-y-10">
-        <h4 className="text-xl md:text-2xl lg:text-3xl 2xl:text-4xl font-semibold text-center">
-          I have just what you need.
-          <span className="decoration-[#2C6975]/50 underline">Lets Talk.</span>
+      <h3 className="sectionTitle">Contact</h3>
+
+      <div className="flex-1 w-full max-w-md flex flex-col justify-center gap-6 pt-6">
+        <h4 className="text-xl md:text-3xl font-semibold text-center">
+          I have just what you need.{" "}
+          <span className="decoration-[#2C6975]/50 underline whitespace-nowrap">
+            Let&apos;s Talk.
+          </span>
         </h4>
-        <div className="space-y-1 md:space-y-3 lg:space-y-3 xl:space-y-3 2xl:space-y-5">
-          <div className="flex items-center space-x-5 justify-center">
-            <PhoneIcon className="text-[#2C6975] h-7 w-7 animate-pulse " />
-            <p className="text-lg md:text-2xl lg:text-2xl">+1(647)7030295</p>
-          </div>
-          <div className="flex items-center space-x-5 justify-center">
-            <MapPinIcon className="text-[#2C6975] h-7 w-7 animate-pulse " />
-            <p className="text-lg md:text-2xl lg:text-2xl">
-              South Etobicoke, ON
+
+        <div className="space-y-2 text-lg md:text-xl">
+          {pageInfo?.phoneNumber && (
+            <a
+              className={rowClass}
+              href={`tel:${formatPhone(pageInfo.phoneNumber).replace(/[^+\d]/g, "")}`}
+            >
+              <PhoneIcon className={iconClass} />
+              {formatPhone(pageInfo.phoneNumber)}
+            </a>
+          )}
+          {pageInfo?.address && (
+            <p className={rowClass}>
+              <MapPinIcon className={iconClass} />
+              {pageInfo.address}
             </p>
-          </div>
-          <div className="flex items-center space-x-5 justify-center">
-            <EnvelopeIcon className="text-[#2C6975] h-7 w-7 animate-pulse " />
-            <p className="text-lg md:text-2xl lg:text-2xl">
-              sjhamb.03@gmail.com
-            </p>
-          </div>
+          )}
+          {pageInfo?.email && (
+            <a className={rowClass} href={`mailto:${pageInfo.email}`}>
+              <EnvelopeIcon className={iconClass} />
+              {pageInfo.email}
+            </a>
+          )}
         </div>
 
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col space-y-2 w-80 md:w-fit mx-auto"
-        >
-          <div className="md:flex md:space-x-2 space-y-2 md:space-y-0 ">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
+          <div className="flex flex-col md:flex-row gap-2">
             <input
               {...register("name")}
+              required
+              aria-label="Name"
               placeholder="Name"
-              className="contactInput w-80 md:w-auto"
+              autoComplete="name"
+              className="contactInput"
               type="text"
             />
             <input
               {...register("email")}
+              required
+              aria-label="Email"
               placeholder="Email"
-              className="contactInput w-80 md:w-auto"
+              autoComplete="email"
+              className="contactInput"
               type="email"
             />
           </div>
           <input
             {...register("subject")}
+            required
+            aria-label="Subject"
             placeholder="Subject"
             className="contactInput"
             type="text"
           />
           <textarea
             {...register("message")}
+            required
+            aria-label="Message"
             placeholder="Message"
-            className="contactInput"
-          ></textarea>
+            rows={3}
+            className="contactInput resize-none"
+          />
           <button
             type="submit"
-            className="bg-[#2C6975] py-5 px-10 rounded-md text-white font-bold text-lg"
+            className="bg-[#2C6975] hover:bg-[#23545e] transition-colors py-4 px-10 rounded-md text-white font-bold text-lg"
           >
-            {" "}
             Submit
           </button>
         </form>

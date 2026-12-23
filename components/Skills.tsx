@@ -12,23 +12,32 @@ const Skills = ({ skills }: Props) => {
     <motion.div
       initial={{ opacity: 0 }}
       whileInView={{ opacity: 1 }}
+      viewport={{ once: true }}
       transition={{ duration: 1.5 }}
-      className="h-screen flex relative flex-col text-center md:text-left xl:flex-row max-w-[2000px] xl:px-10 min-h-screen justify-center xl:space-y-0 mx-auto items-center "
+      className="section overflow-hidden px-6"
     >
-      <h3 className="absolute top-20 md:top-24 uppercase tracking-[20px] text-gray-500 text-xl md:text-2xl">
-        Skills
-      </h3>
+      <h3 className="sectionTitle">Skills</h3>
+      <p className="pt-4 uppercase tracking-[3px] text-center text-gray-500 text-xs md:text-sm">
+        Hover over or tap a skill for current proficiency
+      </p>
 
-      <h3 className="absolute top-32 md:top-36 uppercase tracking-[3px] text-gray-500 text-sm">
-        Hover over a skill for current proiciency
-      </h3>
-      <div className="grid grid-cols-4 gap-4 md:gap-5">
-        {skills.slice(0, skills.length / 2).map((skill) => (
-          <Skill key={skill?._id} skill={skill} />
-        ))}
-        {skills.slice(skills.length / 2, skills.length).map((skill) => (
-          <Skill key={skill?._id} skill={skill} directionLeft />
-        ))}
+      <div className="flex-1 flex items-center pt-6">
+        {/* The grid triggers the slide-in, not the icons: they start off-screen on
+            phones, so they would never count as "in view" themselves. */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true }}
+          className="grid grid-cols-4 gap-4 md:gap-5"
+        >
+          {skills?.map((skill, i) => (
+            <Skill
+              key={skill._id}
+              skill={skill}
+              directionLeft={i >= skills.length / 2}
+            />
+          ))}
+        </motion.div>
       </div>
     </motion.div>
   );

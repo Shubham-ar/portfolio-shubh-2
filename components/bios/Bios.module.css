@@ -1,0 +1,50 @@
+/* CRT monitor: scanlines, vignette and a faint flicker */
+.crt::before,
+.crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.crt::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    rgba(0, 0, 0, 0.18) 3px 4px
+  );
+}
+
+.crt::after {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+}
+
+.glow {
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flicker {
+    animation: flicker 4s infinite steps(60);
+  }
+
+  .blink {
+    animation: blink 1s steps(2, start) infinite;
+  }
+}
+
+@keyframes flicker {
+  0%, 96%, 100% { opacity: 1; }
+  97% { opacity: 0.94; }
+  98% { opacity: 0.99; }
+  99% { opacity: 0.95; }
+}
+
+@keyframes blink {
+  to { visibility: hidden; }
+}

@@ -1,14 +1,11 @@
-import { Experience } from "../typings";
+import { groq } from "next-sanity";
+import { SanityClient } from "@/sanity";
+import { Experience } from "@/typings";
 
-export const fetchExperiences = async () => {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL}/api/getExperience`
-  );
+const query = groq`*[_type == "experience"] | order(dateStarted desc) {
+  ...,
+  "points": coalesce(points, []),
+  "technologies": coalesce(technologies[]->, [])
+}`;
 
-  const data = await res.json();
-  const experiences: Experience[] = data.experiences;
-
-  // console.log('fetching', experiences);
-
-  return experiences;
-};
+export const fetchExperiences = (): Promise<Experience[]> => SanityClient.fetch(query);

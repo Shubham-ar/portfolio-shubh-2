@@ -17,13 +17,13 @@ const Bios = (props: PortfolioProps) => {
   const tabs = useMemo(() => buildTabs(props), [props]);
 
   return (
-    <main className="h-dvh w-full bg-black flex items-center justify-center overflow-hidden p-2 sm:p-4">
+    <main className="h-dvh w-full overflow-hidden p-2 sm:p-3 pb-16 sm:pb-16 bg-gradient-to-b from-[#2b2b2e] to-[#111113]">
       {/* The boot screen starts out blank, so state who this is up front */}
       <h1 className="sr-only">
         {props.pageInfo.name}, {props.pageInfo.role}
       </h1>
       <div
-        className={`relative w-full h-full max-w-[1100px] max-h-[760px] rounded-md overflow-hidden shadow-[0_0_60px_rgba(0,0,40,0.6)] ${styles.crt}`}
+        className={`relative w-full h-full bg-black rounded-xl overflow-hidden ring-2 ring-black shadow-[0_0_40px_rgba(0,0,168,0.35)] ${styles.crt}`}
       >
         <div className={`h-full ${styles.flicker}`}>
           {booting ? (

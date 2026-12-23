@@ -1,122 +1,123 @@
-import React from "react";
-import { motion } from "framer-motion";
-import { PhoneIcon, MapPinIcon, EnvelopeIcon } from "@heroicons/react/24/solid";
+import React, { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
-import { PageInfo } from "@/typings";
+import { PageInfo, Social } from "@/typings";
 import { formatPhone } from "@/utils/format";
+import Section from "./Section";
 
 type Props = {
   pageInfo: PageInfo;
+  socials: Social[];
 };
 
 type Inputs = {
   name: string;
-  email: string;
   subject: string;
   message: string;
 };
 
-const iconClass = "text-[#2C6975] h-6 w-6 shrink-0 motion-safe:animate-pulse";
-const rowClass = "flex items-center gap-4 justify-center";
-
-const ContactMe = ({ pageInfo }: Props) => {
+const ContactMe = ({ pageInfo, socials }: Props) => {
   const { register, handleSubmit } = useForm<Inputs>();
+  const [copied, setCopied] = useState<"yes" | "failed">();
+  const phone = formatPhone(pageInfo.phoneNumber ?? "");
 
-  const onSubmit: SubmitHandler<Inputs> = ({ name, email, subject, message }) => {
-    const body = `Hi, my name is ${name}.\n\n${message}\n\n(${email})`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pageInfo.email);
+      setCopied("yes");
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(undefined), 2500);
+  };
+
+  const onSubmit: SubmitHandler<Inputs> = ({ name, subject, message }) => {
+    const body = `Hi, my name is ${name}.\n\n${message}`;
     window.location.href = `mailto:${pageInfo.email}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 1.5 }}
-      className="section max-w-7xl px-6 md:px-10"
-    >
-      <h3 className="sectionTitle">Contact</h3>
+    <Section id="contact" number="05" title="Contact">
+      <p className="text-2xl md:text-4xl font-bold leading-tight">
+        I have just what you need. Let&apos;s talk.
+      </p>
 
-      <div className="flex-1 w-full max-w-md flex flex-col justify-center gap-6 pt-6">
-        <h4 className="text-xl md:text-3xl font-semibold text-center">
-          I have just what you need.{" "}
-          <span className="decoration-[#2C6975]/50 underline whitespace-nowrap">
-            Let&apos;s Talk.
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          href={`mailto:${pageInfo.email}`}
+          className="link text-lg md:text-2xl font-semibold break-all"
+        >
+          {pageInfo.email}
+        </a>
+        <button type="button" onClick={copy} className="button-line !py-1.5">
+          <span aria-live="polite">
+            {copied === "yes"
+              ? "Copied"
+              : copied === "failed"
+                ? "Couldn't copy"
+                : "Copy"}
           </span>
-        </h4>
-
-        <div className="space-y-2 text-lg md:text-xl">
-          {pageInfo?.phoneNumber && (
-            <a
-              className={rowClass}
-              href={`tel:${formatPhone(pageInfo.phoneNumber).replace(/[^+\d]/g, "")}`}
-            >
-              <PhoneIcon className={iconClass} />
-              {formatPhone(pageInfo.phoneNumber)}
-            </a>
-          )}
-          {pageInfo?.address && (
-            <p className={rowClass}>
-              <MapPinIcon className={iconClass} />
-              {pageInfo.address}
-            </p>
-          )}
-          {pageInfo?.email && (
-            <a className={rowClass} href={`mailto:${pageInfo.email}`}>
-              <EnvelopeIcon className={iconClass} />
-              {pageInfo.email}
-            </a>
-          )}
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
-          <div className="flex flex-col md:flex-row gap-2">
-            <input
-              {...register("name")}
-              required
-              aria-label="Name"
-              placeholder="Name"
-              autoComplete="name"
-              className="contactInput"
-              type="text"
-            />
-            <input
-              {...register("email")}
-              required
-              aria-label="Email"
-              placeholder="Email"
-              autoComplete="email"
-              className="contactInput"
-              type="email"
-            />
-          </div>
-          <input
-            {...register("subject")}
-            required
-            aria-label="Subject"
-            placeholder="Subject"
-            className="contactInput"
-            type="text"
-          />
-          <textarea
-            {...register("message")}
-            required
-            aria-label="Message"
-            placeholder="Message"
-            rows={3}
-            className="contactInput resize-none"
-          />
-          <button
-            type="submit"
-            className="bg-[#2C6975] hover:bg-[#23545e] transition-colors py-4 px-10 rounded-md text-white font-bold text-lg"
-          >
-            Submit
-          </button>
-        </form>
+        </button>
       </div>
-    </motion.div>
+
+      <dl className="mt-6 grid sm:grid-cols-3 border border-ink divide-y sm:divide-y-0 sm:divide-x divide-ink">
+        <div className="px-3 py-2">
+          <dt className="label">Phone</dt>
+          <dd className="font-semibold">
+            <a className="link" href={`tel:${phone.replace(/[^+\d]/g, "")}`}>
+              {phone}
+            </a>
+          </dd>
+        </div>
+        <div className="px-3 py-2">
+          <dt className="label">Location</dt>
+          <dd className="font-semibold">{pageInfo.address}</dd>
+        </div>
+        <div className="px-3 py-2">
+          <dt className="label">Elsewhere</dt>
+          <dd className="font-semibold flex flex-wrap gap-x-4">
+            {socials.map((s) => (
+              <a
+                key={s._id}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link"
+              >
+                {s.title}
+              </a>
+            ))}
+          </dd>
+        </div>
+      </dl>
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="mt-12 grid sm:grid-cols-2 gap-5"
+      >
+        <label className="field">
+          Your name
+          <input {...register("name")} required autoComplete="name" />
+        </label>
+        <label className="field">
+          Subject
+          <input {...register("subject")} required />
+        </label>
+        <label className="field sm:col-span-2">
+          Message
+          <textarea {...register("message")} required rows={4} />
+        </label>
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
+          <button type="submit" className="button-solid">
+            Open in email app
+          </button>
+          <p className="text-sm text-ink/70">
+            This fills in an email for you to send.
+          </p>
+        </div>
+      </form>
+    </Section>
   );
 };
 

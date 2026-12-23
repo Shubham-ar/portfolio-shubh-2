@@ -6,14 +6,21 @@ import {
   realLink,
   stripBullet,
 } from "@/utils/format";
-import { versions } from "@/utils/versions";
+import { VersionId, versions } from "@/utils/versions";
 
 export type Action =
   | { type: "open"; url: string }
-  | { type: "goto"; path: string }
+  | { type: "goto"; version: VersionId }
   | { type: "toggleShuffle" }
-  | { type: "reboot"; message: string }
-  | { type: "notice"; message: string };
+  | { type: "defaults" }
+  | { type: "reboot" }
+  | { type: "confirm"; message: string; then: Action };
+
+export const SAVE_AND_EXIT: Action = {
+  type: "confirm",
+  message: "Save configuration changes and exit setup now?",
+  then: { type: "goto", version: "classic" },
+};
 
 export type Item = {
   key: string;
@@ -32,6 +39,12 @@ export type Tab = {
   items: Item[];
   columns?: boolean;
   footer?: { title: string; body: ReactNode };
+};
+
+const RESTART: Action = {
+  type: "confirm",
+  message: "Reboot the system now?",
+  then: { type: "reboot" },
 };
 
 const Bullets = ({ items }: { items: string[] }) => (
@@ -243,8 +256,8 @@ export const buildTabs = ({
           value: v.id === "bios" ? "Current" : v.blurb,
           help: `Boot the ${v.name} version of this portfolio.`,
           action: (v.id === "bios"
-            ? { type: "reboot", message: "Reboot the system now?" }
-            : { type: "goto", path: v.path }) as Action,
+            ? RESTART
+            : { type: "goto", version: v.id }) as Action,
         })),
         {
           key: "shuffle",
@@ -262,27 +275,20 @@ export const buildTabs = ({
         {
           key: "save",
           label: "Save Changes and Exit",
-          help: "Save configuration changes and restart the system.",
-          action: {
-            type: "reboot",
-            message: "Save configuration changes and exit setup now?",
-          },
+          help: "Save configuration changes and continue to the classic site.",
+          action: SAVE_AND_EXIT,
         },
         {
           key: "defaults",
           label: "Load Optimized Defaults",
-          help: "Reset all portfolio settings to factory defaults.",
-          action: {
-            type: "notice",
-            message:
-              "Optimized defaults loaded.\nIt was already overengineered.",
-          },
+          help: "Reset all portfolio settings to factory defaults. This turns Random Boot off.",
+          action: { type: "defaults" },
         },
         {
-          key: "leave",
-          label: "Exit to Classic Site",
-          help: "Leave the BIOS and open the regular website.",
-          action: { type: "goto", path: "/" },
+          key: "restart",
+          label: "Restart System",
+          help: "Run the power-on self test again.",
+          action: RESTART,
         },
       ],
     },

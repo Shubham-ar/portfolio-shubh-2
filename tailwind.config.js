@@ -9,6 +9,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        paper: "#f6f7f5",
+        ink: "#13201f",
+        accent: "#2c6975",
         bios: {
           blue: "#0000a8",
           gray: "#c0c0c0",
@@ -19,8 +22,5 @@ module.exports = {
       },
     },
   },
-  plugins: [
-    // ...
-    require("tailwind-scrollbar"),
-  ],
+  plugins: [],
 };

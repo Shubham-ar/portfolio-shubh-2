@@ -1,4 +1,11 @@
-import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  ReactNode,
+  useEffect,
+  useLayoutEffect as useReactLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { JetBrains_Mono } from "next/font/google";
 import { PortfolioProps } from "@/utils/getPortfolioProps";
 import {
@@ -7,7 +14,13 @@ import {
   MAX_MESSAGES,
   MAX_QUESTION,
 } from "@/utils/chat";
+import { isSection, readSection, writeSection } from "@/utils/section";
+import { useSwitchVersion } from "@/components/VersionTransition";
 import { buildCommands, Ext, Result } from "./commands";
+
+// React warns about layout effects while rendering on the server
+const useLayoutEffect =
+  typeof window === "undefined" ? useEffect : useReactLayoutEffect;
 
 const mono = JetBrains_Mono({ subsets: ["latin"] });
 
@@ -56,8 +69,12 @@ const linkify = (text: string): ReactNode[] =>
 /** The portfolio as a coding-agent style terminal. */
 const Terminal = (props: PortfolioProps) => {
   const { pageInfo } = props;
+  const switchTo = useSwitchVersion();
   const firstName = pageInfo.name.split(" ")[0];
-  const commands = useMemo(() => buildCommands(props), [props]);
+  const commands = useMemo(
+    () => buildCommands(props, switchTo),
+    [props, switchTo]
+  );
   const allCommands = [...commands, ...BUILT_IN];
 
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -73,12 +90,16 @@ const Terminal = (props: PortfolioProps) => {
   const historyIndex = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const lastInput = useRef<HTMLDivElement>(null);
+  const following = useRef(true); // false once the reader scrolls up
 
   const busy = streaming !== null;
   const matches =
     value.startsWith("/") && !value.includes(" ") && !menuClosed
-      ? allCommands.filter((c) => c.name.startsWith(value.slice(1).toLowerCase()))
+      ? allCommands.filter((c) =>
+          c.name.startsWith(value.slice(1).toLowerCase())
+        )
       : [];
   const menuSelected = Math.min(menuIndex, matches.length - 1);
 
@@ -88,9 +109,34 @@ const Terminal = (props: PortfolioProps) => {
     return () => abort.current?.abort();
   }, []);
 
+  // Arriving from another version: open the section that was being read
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
-  }, [entries, streaming, matches.length]);
+    const section = readSection();
+    const command = commands.find((c) => c.name === section);
+    if (command)
+      setEntries([
+        { kind: "input", text: `/${command.name}` },
+        { kind: "result", result: command.run("") },
+      ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Command output is read from its start; an AI answer is followed as it grows
+  const last = entries[entries.length - 1];
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box || !last) return;
+    if (last.kind === "result") {
+      const input = lastInput.current;
+      if (input)
+        box.scrollTop +=
+          input.getBoundingClientRect().top -
+          box.getBoundingClientRect().top -
+          16;
+    } else if (following.current) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }, [last, streaming]);
 
   useEffect(() => {
     if (!busy) return;
@@ -139,8 +185,8 @@ const Terminal = (props: PortfolioProps) => {
       note = controller.signal.aborted
         ? "Interrupted by user"
         : answer
-        ? "The connection dropped partway through"
-        : DEFAULT_ERROR;
+          ? "The connection dropped partway through"
+          : DEFAULT_ERROR;
     }
 
     if (answer.trim()) {
@@ -162,6 +208,7 @@ const Terminal = (props: PortfolioProps) => {
     setValue("");
     setMenuIndex(0);
     setMenuClosed(false);
+    following.current = true;
     history.current.push(text);
     historyIndex.current = history.current.length;
 
@@ -174,6 +221,7 @@ const Terminal = (props: PortfolioProps) => {
     const [name, ...rest] = text.slice(1).split(/\s+/);
     if (name.toLowerCase() === "clear") {
       setEntries([]);
+      writeSection(undefined);
       chat.current = [];
       return;
     }
@@ -182,6 +230,7 @@ const Terminal = (props: PortfolioProps) => {
       return;
     }
     const command = commands.find((c) => c.name === name.toLowerCase());
+    if (command && isSection(command.name)) writeSection(command.name);
     add(
       { kind: "input", text },
       command
@@ -252,7 +301,15 @@ const Terminal = (props: PortfolioProps) => {
           input.current?.focus();
       }}
     >
-      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:#404040_transparent]">
+      <div
+        ref={scroller}
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          following.current =
+            box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        }}
+        className="flex-1 min-h-0 overflow-y-auto [scrollbar-color:#404040_transparent]"
+      >
         <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-4">
           <div className="border border-[#2C6975] rounded-lg p-4 md:p-5 space-y-3">
             <h1 className="text-white">
@@ -260,33 +317,41 @@ const Terminal = (props: PortfolioProps) => {
                 ✻{" "}
               </span>
               Welcome to <b>{pageInfo.name}</b>
-              <span className="text-neutral-500"> v3.0.0-overengineered</span>
+              <span className="text-neutral-400"> v3.0.0-overengineered</span>
             </h1>
             <p>
               {pageInfo.role} in {pageInfo.address}. Ask me anything about{" "}
               {firstName}&apos;s work, or run a command:
             </p>
             <div className="flex flex-wrap gap-2">
-              {["/about", "/experience", "/projects", "/contact", "/help"].map(
-                (c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => submit(c)}
-                    className="px-2 py-1 rounded border border-neutral-700 text-[#7cc4d4] hover:border-[#7cc4d4] disabled:opacity-50"
-                  >
-                    {c}
-                  </button>
-                )
-              )}
+              {[
+                "/about",
+                "/experience",
+                "/skills",
+                "/projects",
+                "/contact",
+                "/switch",
+                "/help",
+              ].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => submit(c)}
+                  className="px-2 py-1 rounded border border-neutral-700 text-[#7cc4d4] hover:border-[#7cc4d4] disabled:opacity-50"
+                >
+                  {c}
+                </button>
+              ))}
             </div>
-            <p className="text-neutral-500">cwd: ~/overengineered-portfolio</p>
+            <p className="text-neutral-400">cwd: ~/overengineered-portfolio</p>
           </div>
 
           <div role="log" className="space-y-4">
             {entries.map((entry, i) => (
-              <EntryView key={i} entry={entry} />
+              <div key={i} ref={entry.kind === "input" ? lastInput : undefined}>
+                <EntryView entry={entry} />
+              </div>
             ))}
           </div>
 
@@ -308,20 +373,19 @@ const Terminal = (props: PortfolioProps) => {
                 <button
                   type="button"
                   onClick={() => abort.current?.abort()}
-                  className="text-neutral-500 hover:text-neutral-300"
+                  className="text-neutral-400 hover:text-white"
                 >
                   ({seconds}s · esc to interrupt)
                 </button>
               </p>
             </>
           )}
-          <div ref={bottom} />
         </div>
       </div>
 
-      <div className="shrink-0 w-full max-w-4xl mx-auto px-4 md:px-6 pb-4">
+      <div className="shrink-0 w-full max-w-4xl mx-auto px-4 md:px-6 pb-16">
         <div className="flex items-center gap-2 border border-neutral-600 focus-within:border-[#7cc4d4] rounded-lg px-3">
-          <span aria-hidden="true" className="text-neutral-500">
+          <span aria-hidden="true" className="text-neutral-400">
             {">"}
           </span>
           {/* 16px text on phones, or iOS zooms in on focus */}
@@ -341,7 +405,7 @@ const Terminal = (props: PortfolioProps) => {
             autoCapitalize="off"
             spellCheck={false}
             enterKeyHint="send"
-            className="flex-1 min-w-0 py-3 bg-transparent outline-none text-base md:text-sm text-white placeholder-neutral-600"
+            className="flex-1 min-w-0 py-3 bg-transparent outline-none text-base md:text-sm text-white placeholder-neutral-400"
           />
         </div>
 
@@ -354,7 +418,7 @@ const Terminal = (props: PortfolioProps) => {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => submit(`/${c.name}`)}
                 className={`flex w-full gap-3 px-3 text-left ${
-                  i === menuSelected ? "text-[#7cc4d4]" : "text-neutral-500"
+                  i === menuSelected ? "text-[#7cc4d4]" : "text-neutral-400"
                 }`}
               >
                 <span className="w-[12ch] shrink-0">/{c.name}</span>
@@ -363,7 +427,7 @@ const Terminal = (props: PortfolioProps) => {
             ))}
           </div>
         ) : (
-          <p className="pt-2 px-3 text-xs text-neutral-500">
+          <p className="pt-2 px-3 text-xs text-neutral-400">
             / for commands · AI answers can be wrong, and questions are sent to
             DeepSeek
           </p>
@@ -383,7 +447,7 @@ const Reply = ({ children }: { children: ReactNode }) => (
 );
 
 const Note = ({ children }: { children: ReactNode }) => (
-  <p className="flex gap-2 text-neutral-500">
+  <p className="flex gap-2 text-neutral-400">
     <span aria-hidden="true">└</span>
     <span>{children}</span>
   </p>
@@ -394,7 +458,7 @@ const EntryView = ({ entry }: { entry: Entry }) => {
     case "input":
       return (
         <p className="px-2 py-1 rounded bg-neutral-800 text-neutral-200 break-words">
-          <span className="text-neutral-500">{"> "}</span>
+          <span className="text-neutral-400">{"> "}</span>
           {entry.text}
         </p>
       );

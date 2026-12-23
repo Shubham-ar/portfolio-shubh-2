@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { isShuffleOn, setShuffle } from "@/utils/versions";
+import React, { useEffect, useRef, useState } from "react";
+import { isShuffleOn, onShuffleChange, setShuffle } from "@/utils/versions";
+import { isSection, readSection, writeSection } from "@/utils/section";
+import { useSwitchVersion } from "@/components/VersionTransition";
 import { BiosBox, BiosRow } from "./BiosBox";
-import { Action, Tab } from "./tabs";
+import { Action, SAVE_AND_EXIT, Tab } from "./tabs";
 import styles from "./Bios.module.css";
 
 type Props = {
@@ -15,8 +17,6 @@ type Dialog = { message: string; onYes?: () => void };
 const HELP =
   "Left / Right : change menu\nUp / Down : select item\nEnter : open item\nEsc : exit menu\nF10 : save and exit";
 
-const SAVE = "Save configuration changes and exit setup now?";
-
 const Key = ({ name, children }: { name: string; children: string }) => (
   <span>
     <b>{name}</b> {children}
@@ -24,17 +24,43 @@ const Key = ({ name, children }: { name: string; children: string }) => (
 );
 
 const SetupUtility = ({ name, tabs, onReboot }: Props) => {
-  const [tabIndex, setTabIndex] = useState(0);
+  const [tabIndex, setTabIndex] = useState(() => {
+    const section = readSection();
+    return Math.max(
+      0,
+      tabs.findIndex((t) => t.id === section)
+    );
+  });
   const [selected, setSelected] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [shuffle, setShuffleState] = useState(isShuffleOn);
+
+  const switchTo = useSwitchVersion();
+
+  const list = useRef<HTMLDivElement>(null);
+  const dialogBox = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => onShuffleChange(setShuffleState), []);
+
+  // Point screen readers at the rows, which the arrow keys move through
+  useEffect(() => list.current?.focus({ preventScroll: true }), []);
+
+  // A modal dialog keeps focus inside and gives it back when it closes
+  useEffect(() => {
+    if (dialog) dialogBox.current?.showModal();
+    else dialogBox.current?.close();
+  }, [dialog]);
 
   const tab = tabs[tabIndex];
   const item = tab.items[selected];
 
   const changeTab = (next: number) => {
-    setTabIndex((next + tabs.length) % tabs.length);
+    const index = (next + tabs.length) % tabs.length;
+    const { id } = tabs[index];
+    setTabIndex(index);
     setSelected(0);
+    if (id === "main") writeSection("about");
+    else if (isSection(id)) writeSection(id);
   };
 
   const run = (action?: Action) => {
@@ -45,17 +71,22 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
         else window.location.href = action.url;
         break;
       case "goto":
-        window.location.assign(action.path);
+        switchTo(action.version);
         break;
       case "toggleShuffle":
         setShuffle(!shuffle);
-        setShuffleState(!shuffle);
         break;
       case "reboot":
-        setDialog({ message: action.message, onYes: onReboot });
+        onReboot();
         break;
-      case "notice":
-        setDialog({ message: action.message });
+      case "defaults":
+        setShuffle(false);
+        setDialog({
+          message: "Optimized defaults loaded.\nIt was already overengineered.",
+        });
+        break;
+      case "confirm":
+        setDialog({ message: action.message, onYes: () => run(action.then) });
         break;
     }
   };
@@ -104,7 +135,7 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
           setDialog({ message: HELP });
           break;
         case "F10":
-          setDialog({ message: SAVE, onYes: onReboot });
+          run(SAVE_AND_EXIT);
           break;
         default:
           return;
@@ -117,7 +148,7 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
 
   return (
     <div
-      className={`relative h-full flex flex-col bg-bios-blue text-bios-gray leading-snug text-[clamp(13px,1.5vw,16px)] ${styles.glow}`}
+      className={`relative h-full flex flex-col bg-bios-blue text-bios-gray leading-snug text-[clamp(13px,min(1.45vw,2.5vh),40px)] ${styles.glow}`}
     >
       <div className="bg-[#aaaaaa] text-bios-blue text-center py-0.5 px-2 truncate shrink-0">
         ShubhamBIOS Setup Utility - Copyright (C) 1984-
@@ -143,18 +174,38 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
         ))}
       </nav>
 
-      <div className="flex-1 min-h-0 overflow-auto p-3 grid grid-cols-1 md:grid-cols-[1fr_240px] gap-3">
+      <div className="flex-1 min-h-0 overflow-auto p-3 grid grid-cols-1 md:grid-cols-[1fr_15em] gap-[0.8em]">
         <div className="min-w-0 space-y-5">
           <BiosBox title={tab.boxTitle}>
             <div
-              className={tab.columns ? "grid lg:grid-cols-2 gap-x-6" : undefined}
+              ref={list}
+              role="listbox"
+              tabIndex={0}
+              aria-label={tab.boxTitle}
+              aria-activedescendant={item && `row-${item.key}`}
+              // Two columns fill downwards, so the down arrow moves down
+              style={
+                {
+                  "--rows": Math.ceil(tab.items.length / 2),
+                } as React.CSSProperties
+              }
+              className={`outline-none ${
+                tab.columns
+                  ? "grid lg:grid-cols-2 lg:grid-flow-col lg:[grid-template-rows:repeat(var(--rows),auto)] gap-x-6"
+                  : ""
+              }`}
             >
               {tab.items.map((it, i) => (
                 <BiosRow
                   key={it.key}
+                  id={`row-${it.key}`}
                   selected={i === selected}
-                  onSelect={() => setSelected(i)}
-                  onActivate={() => run(it.action)}
+                  onClick={() => {
+                    setSelected(i);
+                    // A row with details opens on the second click, so the
+                    // first one can show them
+                    if (i === selected || !it.detail) run(it.action);
+                  }}
                 >
                   <span className={tab.columns ? "w-[10ch]" : "sm:w-[24ch]"}>
                     {it.label}
@@ -201,38 +252,38 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
         <Key name="←→">Select Menu</Key>
         <Key name="Enter">Select</Key>
         <Key name="Esc">Exit</Key>
-        <Key name="F10">Save</Key>
+        <Key name="F10">Save and Exit</Key>
       </div>
 
-      {dialog && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="absolute inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+      <dialog
+        ref={dialogBox}
+        aria-labelledby="bios-dialog"
+        onClose={() => setDialog(null)}
+        className="border-[3px] border-double border-bios-yellow bg-bios-blue px-6 py-4 w-fit max-w-[min(28em,90vw)] text-center backdrop:bg-black/50"
+      >
+        <p
+          id="bios-dialog"
+          className="text-bios-white whitespace-pre-line mb-3"
         >
-          <div className="border-[3px] border-double border-bios-yellow bg-bios-blue px-6 py-4 max-w-[420px] text-center">
-            <p className="text-bios-white whitespace-pre-line mb-3">
-              {dialog.message}
-            </p>
-            <div className="flex justify-center gap-6 text-bios-yellow">
-              {dialog.onYes ? (
-                <>
-                  <button type="button" onClick={confirm}>
-                    [ Y : Yes ]
-                  </button>
-                  <button type="button" onClick={() => setDialog(null)}>
-                    [ N : No ]
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={() => setDialog(null)}>
-                  [ Enter : Continue ]
-                </button>
-              )}
-            </div>
-          </div>
+          {dialog?.message}
+        </p>
+        <div className="flex justify-center gap-6 text-bios-yellow [&_button]:outline-none [&_button:focus]:bg-bios-gray [&_button:focus]:text-bios-blue">
+          {dialog?.onYes ? (
+            <>
+              <button type="button" onClick={confirm}>
+                [ Y : Yes ]
+              </button>
+              <button type="button" onClick={() => setDialog(null)}>
+                [ N : No ]
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setDialog(null)}>
+              [ Enter : Continue ]
+            </button>
+          )}
         </div>
-      )}
+      </dialog>
     </div>
   );
 };

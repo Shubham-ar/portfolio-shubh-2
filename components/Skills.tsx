@@ -1,45 +1,67 @@
 import React from "react";
-import { motion } from "framer-motion";
-import Skill from "./Skill";
-import { Skill as SkillType } from "@/typings";
+import { Experience, Project, Skill } from "@/typings";
+import { imageUrl } from "@/utils/imageUrl";
+import Section from "./Section";
 
 type Props = {
-  skills: SkillType[];
+  skills: Skill[];
+  experiences: Experience[];
+  projects: Project[];
 };
 
-const Skills = ({ skills }: Props) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 1.5 }}
-      className="section overflow-hidden px-6"
-    >
-      <h3 className="sectionTitle">Skills</h3>
-      <p className="pt-4 uppercase tracking-[3px] text-center text-gray-500 text-xs md:text-sm">
-        Hover over or tap a skill for current proficiency
-      </p>
+/** A parts list: each skill with the jobs and projects that are tagged with it. */
+const Skills = ({ skills, experiences, projects }: Props) => {
+  const usedIn = (skill: Skill) => [
+    ...experiences
+      .filter((e) => e.technologies.some((t) => t?._id === skill._id))
+      .map((e) => e.company),
+    ...projects
+      .filter((p) => p.technologies.some((t) => t?._id === skill._id))
+      .map((p) => p.title.trim()),
+  ];
 
-      <div className="flex-1 flex items-center pt-6">
-        {/* The grid triggers the slide-in, not the icons: they start off-screen on
-            phones, so they would never count as "in view" themselves. */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-4 gap-4 md:gap-5"
-        >
-          {skills?.map((skill, i) => (
-            <Skill
-              key={skill._id}
-              skill={skill}
-              directionLeft={i >= skills.length / 2}
-            />
-          ))}
-        </motion.div>
-      </div>
-    </motion.div>
+  // Parts with something to show for them come first
+  const parts = skills
+    .map((skill) => ({ skill, uses: usedIn(skill) }))
+    .sort((a, b) => b.uses.length - a.uses.length);
+
+  return (
+    <Section
+      id="skills"
+      number="03"
+      title="Skills"
+      note="Parts list, with where each one was used"
+    >
+      <ul className="grid sm:grid-cols-2 gap-x-8 border-t border-ink/30">
+        {parts.map(({ skill, uses }, i) => (
+          <li
+            key={skill._id}
+            className="group flex items-center gap-4 py-3 border-b border-ink/30 hover:bg-accent/10 transition-colors"
+          >
+            <span
+              aria-hidden="true"
+              className="label w-6 shrink-0 tabular-nums"
+            >
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            {skill.image && (
+              <img
+                src={imageUrl(skill.image, 96)}
+                alt=""
+                loading="lazy"
+                className="h-9 w-9 shrink-0 object-contain"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-tight">{skill.title}</p>
+              {uses.length > 0 && (
+                <p className="text-sm text-ink/70">{uses.join(", ")}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 };
 

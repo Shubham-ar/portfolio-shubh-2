@@ -22,40 +22,36 @@ export const BiosBox = ({
 
 /** Selectable row; the selected one gets the inverse highlight bar. */
 export const BiosRow = ({
+  id,
   selected,
-  onSelect,
-  onActivate,
+  onClick,
   children,
 }: {
+  id: string;
   selected: boolean;
-  onSelect: () => void;
-  onActivate: () => void;
+  onClick: () => void;
   children: ReactNode;
 }) => {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
-      tabIndex={-1} // the arrow keys move between rows
-      onMouseDown={(e) => e.preventDefault()} // keep focus off the row
-      onPointerMove={(e) => {
-        if (e.pointerType === "mouse" && !selected) onSelect();
-      }}
-      // By touch, the first tap selects so the details can be read
-      onClick={selected ? onActivate : onSelect}
-      className={`flex w-full flex-wrap gap-x-3 px-2 py-0.5 text-left select-none ${
+      id={id}
+      role="option"
+      aria-selected={selected}
+      onClick={onClick}
+      className={`flex w-full flex-wrap gap-x-3 px-2 py-0.5 text-left select-none cursor-pointer ${
         selected
           ? "bg-bios-gray text-bios-blue [&_*]:!text-bios-blue"
-          : "text-bios-gray"
+          : "text-bios-gray hover:bg-white/15"
       }`}
     >
       {children}
-    </button>
+    </div>
   );
 };

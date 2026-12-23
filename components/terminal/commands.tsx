@@ -6,7 +6,7 @@ import {
   realLink,
   stripBullet,
 } from "@/utils/format";
-import { isShuffleOn, setShuffle, versions } from "@/utils/versions";
+import { isShuffleOn, setShuffle, VersionId, versions } from "@/utils/versions";
 
 export type Result = {
   /** Shown like a tool call, e.g. Read(experience) */
@@ -21,7 +21,13 @@ export type Command = {
   run: (arg: string) => Result;
 };
 
-export const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+export const Ext = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) => (
   <a
     href={href}
     {...(/^https?:/.test(href)
@@ -37,7 +43,7 @@ const Bullets = ({ items }: { items: string[] }) => (
   <ul>
     {items.map((item, i) => (
       <li key={i} className="flex gap-2">
-        <span className="text-neutral-500">-</span>
+        <span className="text-neutral-400">-</span>
         <span>{item}</span>
       </li>
     ))}
@@ -46,7 +52,7 @@ const Bullets = ({ items }: { items: string[] }) => (
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex gap-3">
-    <span className="w-[10ch] shrink-0 text-neutral-500">{label}</span>
+    <span className="w-[10ch] shrink-0 text-neutral-400">{label}</span>
     <span className="min-w-0">{children}</span>
   </div>
 );
@@ -54,13 +60,10 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Commands answer straight from the Sanity content, without using the model. */
-export const buildCommands = ({
-  pageInfo,
-  experiences,
-  skills,
-  projects,
-  socials,
-}: PortfolioProps): Command[] => {
+export const buildCommands = (
+  { pageInfo, experiences, skills, projects, socials }: PortfolioProps,
+  switchTo: (to: VersionId) => void
+): Command[] => {
   const phone = formatPhone(pageInfo.phoneNumber ?? "");
 
   const commands: Command[] = [
@@ -83,7 +86,7 @@ export const buildCommands = ({
           <div key={e._id}>
             <p>
               <b className="text-white">{e.jobTitle}</b> @ {e.company}{" "}
-              <span className="text-neutral-500">
+              <span className="text-neutral-400">
                 ({formatMonth(e.dateStarted)} -{" "}
                 {e.isCurrentlyWorkingHere
                   ? "Present"
@@ -115,7 +118,7 @@ export const buildCommands = ({
                       {"■".repeat(10 - Math.round(s.progress / 10))}
                     </span>
                   </span>
-                  <span className="text-neutral-500">{s.progress}%</span>
+                  <span className="text-neutral-400">{s.progress}%</span>
                 </div>
               ))}
           </div>
@@ -135,8 +138,10 @@ export const buildCommands = ({
             <div key={p._id}>
               <p>
                 <b className="text-white">{p.title}</b>{" "}
-                <span className="text-neutral-500">
-                  {p.technologies.flatMap((t) => (t ? [t.title] : [])).join(", ")}
+                <span className="text-neutral-400">
+                  {p.technologies
+                    .flatMap((t) => (t ? [t.title] : []))
+                    .join(", ")}
                 </span>
               </p>
               <p>{intro}</p>
@@ -177,8 +182,12 @@ export const buildCommands = ({
       run: (arg) => {
         const target = versions.find((v) => v.id === arg.toLowerCase());
         if (target) {
-          window.location.assign(target.path);
-          return { call: `Switch(${target.id})`, summary: "Loading..." };
+          switchTo(target.id);
+          return {
+            call: `Switch(${target.id})`,
+            summary:
+              target.id === "terminal" ? "Already here" : "See you there",
+          };
         }
         return {
           call: "Bash(ls ~/versions)",
@@ -187,7 +196,13 @@ export const buildCommands = ({
             : `${plural(versions.length, "version")} installed`,
           body: versions.map((v) => (
             <Row key={v.id} label={v.id}>
-              <Ext href={v.path}>{v.blurb}</Ext>
+              <button
+                type="button"
+                onClick={() => switchTo(v.id)}
+                className="text-[#7cc4d4] underline underline-offset-2"
+              >
+                {v.blurb}
+              </button>
               {v.id === "terminal" && " (you are here)"}
             </Row>
           )),

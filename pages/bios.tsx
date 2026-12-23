@@ -5,7 +5,7 @@ import { getPortfolioProps, PortfolioProps } from "@/utils/getPortfolioProps";
 export default function BiosPage(props: PortfolioProps) {
   return (
     <>
-      <SiteHead pageInfo={props.pageInfo} />
+      <SiteHead pageInfo={props.pageInfo} version="bios" />
       <Bios {...props} />
     </>
   );

@@ -1,48 +1,25 @@
 import React from "react";
-import { motion } from "framer-motion";
 import { PageInfo } from "@/typings";
 import { imageUrl } from "@/utils/imageUrl";
+import Figure from "./Figure";
+import Section from "./Section";
 
-type Props = {
-  pageInfo: PageInfo;
-};
-
-const About = ({ pageInfo }: Props) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 1.5 }}
-      className="section max-w-7xl px-6 md:px-10"
-    >
-      <h3 className="sectionTitle">About</h3>
-
-      <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 pt-8 text-center md:text-left">
-        <motion.img
-          initial={{ x: -100, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 1.2 }}
-          src={imageUrl(pageInfo?.profilePic, 1000)}
-          alt={`Portrait of ${pageInfo?.name}`}
-          className="shrink-0 w-52 h-52 rounded-full object-cover md:rounded-lg md:w-64 md:h-96 xl:w-[420px] xl:h-[60vh] xl:max-h-[600px]"
+const About = ({ pageInfo }: { pageInfo: PageInfo }) => (
+  <Section id="about" number="01" title="About">
+    <div className="grid sm:grid-cols-5 gap-8 items-start">
+      <p className="sm:col-span-3 text-xl md:text-2xl xl:text-3xl leading-relaxed xl:leading-relaxed">
+        {pageInfo.backgroundInformation}
+      </p>
+      <div className="sm:col-span-2">
+        <Figure
+          src={imageUrl(pageInfo.profilePic, 900)}
+          alt={`${pageInfo.name} sitting by the water`}
+          caption="Fig. 2: author, off duty"
+          className="aspect-[4/5] object-cover"
         />
-
-        <div className="space-y-6 md:space-y-10">
-          <h4 className="text-3xl md:text-4xl font-semibold">
-            Here is a{" "}
-            <span className="underline decoration-[#2C6975]/50">
-              little background
-            </span>
-          </h4>
-          <p className="text-base md:text-lg text-left max-w-prose">
-            {pageInfo?.backgroundInformation}
-          </p>
-        </div>
       </div>
-    </motion.div>
-  );
-};
+    </div>
+  </Section>
+);
 
 export default About;

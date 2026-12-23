@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /api/og
+Disallow: /api/
+Disallow: /studio
+
+Sitemap: https://shubhamjhamb.vercel.app/sitemap.xml

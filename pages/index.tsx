@@ -1,3 +1,5 @@
+import { Archivo, JetBrains_Mono } from "next/font/google";
+import { MotionConfig } from "framer-motion";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
@@ -5,56 +7,44 @@ import WorkExperience from "@/components/WorkExperience";
 import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
 import ContactMe from "@/components/ContactMe";
+import BuildReport from "@/components/BuildReport";
 import SiteHead from "@/components/SiteHead";
-import VersionSwitcher from "@/components/VersionSwitcher";
-import Link from "next/link";
-import { MotionConfig } from "framer-motion";
-import { HomeIcon } from "@heroicons/react/24/solid";
 import { getPortfolioProps, PortfolioProps } from "@/utils/getPortfolioProps";
 
-export default function Home({
-  pageInfo,
-  experiences,
-  projects,
-  skills,
-  socials,
-}: PortfolioProps) {
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
+});
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+
+export default function Home(props: PortfolioProps) {
+  const { pageInfo, experiences, projects, skills, socials } = props;
   return (
     <MotionConfig reducedMotion="user">
-      <SiteHead pageInfo={pageInfo} />
-      <Header socials={socials} />
-      <main
-        className="bg-[#F8F8F8] text-black h-dvh snap-y snap-proximity md:snap-mandatory motion-safe:scroll-smooth overflow-y-scroll overflow-x-hidden
-        scrollbar-thin scrollbar-track-gray-400/20 scrollbar-thumb-[#2C6975]/80"
+      <SiteHead pageInfo={pageInfo} version="classic" />
+      <div
+        className={`classic min-h-dvh bg-paper text-ink ${archivo.variable} ${mono.variable} ${archivo.className}`}
       >
-        <section id="hero" className="snap-start">
-          <Hero pageInfo={pageInfo} />
-        </section>
-        <section id="about" className="snap-start">
+        <Header name={pageInfo.name} />
+        <main>
+          <Hero
+            pageInfo={pageInfo}
+            experiences={experiences}
+            socials={socials}
+          />
           <About pageInfo={pageInfo} />
-        </section>
-        <section id="experience" className="snap-start">
           <WorkExperience experiences={experiences} />
-        </section>
-        <section id="skills" className="snap-start">
-          <Skills skills={skills} />
-        </section>
-        <section id="projects" className="snap-start">
+          <Skills
+            skills={skills}
+            experiences={experiences}
+            projects={projects}
+          />
           <Projects projects={projects} />
-        </section>
-        <section id="contact" className="snap-start">
-          <ContactMe pageInfo={pageInfo} />
-        </section>
-      </main>
-
-      <Link
-        href="#hero"
-        aria-label="Back to top"
-        className="fixed bottom-4 right-4 md:right-0 md:left-0 md:mx-auto z-30 h-10 w-10 bg-[#2C6975]/80 hover:bg-[#2C6975] transition-colors rounded-full flex items-center justify-center"
-      >
-        <HomeIcon className="h-6 w-6 text-white motion-safe:animate-pulse" />
-      </Link>
-      <VersionSwitcher current="classic" />
+          <ContactMe pageInfo={pageInfo} socials={socials} />
+        </main>
+        <BuildReport {...props} />
+      </div>
     </MotionConfig>
   );
 }

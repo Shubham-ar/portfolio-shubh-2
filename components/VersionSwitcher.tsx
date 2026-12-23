@@ -1,71 +1,133 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Squares2X2Icon } from "@heroicons/react/24/solid";
-import { isShuffleOn, setShuffle, versions, VersionId } from "@/utils/versions";
+import React, { useEffect, useState } from "react";
+import {
+  ArrowPathIcon,
+  CommandLineIcon,
+  CpuChipIcon,
+  GlobeAltIcon,
+} from "@heroicons/react/24/outline";
+import {
+  isShuffleOn,
+  onShuffleChange,
+  setShuffle,
+  VersionId,
+  versions,
+} from "@/utils/versions";
+import { useSwitchVersion } from "./VersionTransition";
 
-const VersionSwitcher = ({ current }: { current: VersionId }) => {
-  const [open, setOpen] = useState(false);
+const ICONS = {
+  classic: GlobeAltIcon,
+  bios: CpuChipIcon,
+  terminal: CommandLineIcon,
+};
+
+const THEMES: Record<VersionId, { bar: string; pill: string; on: string }> = {
+  classic: {
+    bar: "bg-white/90 border-gray-200 text-gray-600 shadow-lg",
+    pill: "bg-[#2C6975]",
+    on: "text-white",
+  },
+  bios: {
+    bar: "bg-[#1b1b1d] border-[#38383c] text-neutral-400",
+    pill: "bg-bios-gray",
+    on: "text-bios-blue",
+  },
+  terminal: {
+    bar: "bg-[#1f2123] border-neutral-700 text-neutral-400",
+    pill: "bg-[#7cc4d4]",
+    on: "text-neutral-900",
+  },
+};
+
+/** The one control shared by every version, always at the bottom centre. */
+const VersionSwitcher = ({
+  current,
+  busy,
+}: {
+  current: VersionId;
+  busy: boolean;
+}) => {
+  const switchTo = useSwitchVersion();
   const [shuffle, setShuffleState] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => setShuffleState(isShuffleOn()), []);
+  const theme = THEMES[current];
+  const index = versions.findIndex((v) => v.id === current);
 
   useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", onPointer);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+    setShuffleState(isShuffleOn());
+    return onShuffleChange(setShuffleState);
+  }, []);
 
   return (
-    <div ref={root} className="fixed bottom-4 left-4 z-40 text-sm text-black">
-      {open && (
-        <div className="absolute bottom-12 left-0 w-60 p-2 rounded-xl bg-white shadow-xl border border-gray-200">
-          {versions.map((version) => (
-            // Plain links: each version is a separate page with its own styles
+    <nav
+      aria-label="Portfolio version"
+      className={`fixed bottom-2 left-1/2 -translate-x-1/2 z-[110] flex items-center p-1 rounded-full border text-sm font-medium backdrop-blur transition-colors duration-500 ${theme.bar}`}
+    >
+      <div className="relative flex">
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-0 left-0 w-12 sm:w-28 rounded-full transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none ${theme.pill}`}
+          style={{ transform: `translateX(${index * 100}%)` }}
+        />
+        {versions.map((version) => {
+          const Icon = ICONS[version.id];
+          const active = version.id === current;
+          return (
             <a
               key={version.id}
               href={version.path}
-              aria-current={version.id === current ? "page" : undefined}
-              className={`block px-3 py-2 rounded-lg hover:bg-[#2C6975]/10 ${
-                version.id === current ? "bg-[#2C6975]/10" : ""
+              aria-label={version.name}
+              aria-current={active ? "page" : undefined}
+              title={version.blurb}
+              // Keep keyboard focus with the page when clicked by mouse
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                // Let people open a version in a new tab
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                if (busy) return;
+                const box = e.currentTarget.getBoundingClientRect();
+                switchTo(version.id, {
+                  x: box.left + box.width / 2,
+                  y: box.top + box.height / 2,
+                });
+              }}
+              className={`relative w-12 sm:w-28 h-9 flex items-center justify-center gap-2 rounded-full transition-colors duration-300 ${
+                active ? theme.on : "hover:opacity-70"
               }`}
             >
-              <span className="block font-semibold">{version.name}</span>
-              <span className="block text-gray-500">{version.blurb}</span>
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="hidden sm:inline">{version.name}</span>
             </a>
-          ))}
-          <label className="flex items-center gap-2 px-3 pt-3 pb-1 mt-2 border-t border-gray-200 cursor-pointer">
-            <input
-              type="checkbox"
-              className="accent-[#2C6975]"
-              checked={shuffle}
-              onChange={(e) => {
-                setShuffle(e.target.checked);
-                setShuffleState(e.target.checked);
-              }}
-            />
-            Surprise me on refresh
-          </label>
-        </div>
-      )}
+          );
+        })}
+      </div>
       <button
         type="button"
-        aria-expanded={open}
-        aria-label="Switch version"
-        onClick={() => setOpen((o) => !o)}
-        className="h-10 flex items-center gap-2 px-3 rounded-full bg-[#2C6975]/80 hover:bg-[#2C6975] text-white transition-colors"
+        aria-pressed={shuffle}
+        aria-label="Surprise me: open a different version on refresh"
+        title={
+          shuffle
+            ? "Surprise me is on: refresh for a different version"
+            : "Surprise me: open a different version on refresh"
+        }
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setShuffle(!shuffle)}
+        className={`relative h-9 w-10 ml-1 flex items-center justify-center rounded-full transition-opacity ${
+          shuffle ? "" : "opacity-50 hover:opacity-100"
+        }`}
       >
-        <Squares2X2Icon className="h-5 w-5" />
-        <span className="hidden md:inline">Switch version</span>
+        <ArrowPathIcon
+          className={`h-5 w-5 transition-transform duration-500 ${
+            shuffle ? "rotate-180" : ""
+          }`}
+        />
+        {shuffle && (
+          <span
+            aria-hidden="true"
+            className={`absolute top-1 right-1.5 h-2 w-2 rounded-full ${theme.pill}`}
+          />
+        )}
       </button>
-    </div>
+    </nav>
   );
 };
 

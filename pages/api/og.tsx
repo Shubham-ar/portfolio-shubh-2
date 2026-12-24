@@ -1,8 +1,6 @@
-import type { NextRequest } from "next/server";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { ImageResponse } from "next/og";
 import { fetchPageInfo } from "@/utils/fetchPageInfo";
-
-export const config = { runtime: "edge" };
 
 const THEMES = {
   classic: {
@@ -26,12 +24,15 @@ const THEMES = {
 };
 
 /** Link preview image, one per version: /api/og?version=bios */
-export default async function handler(req: NextRequest) {
-  const version = req.nextUrl.searchParams.get("version") ?? "";
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  const version = String(req.query.version ?? "");
   const theme = THEMES[version as keyof typeof THEMES] ?? THEMES.classic;
   const { name, role, address } = await fetchPageInfo();
 
-  return new ImageResponse(
+  const image = new ImageResponse(
     <div
       style={{
         width: "100%",
@@ -73,12 +74,11 @@ export default async function handler(req: NextRequest) {
         </div>
       </div>
     </div>,
-    {
-      width: 1200,
-      height: 630,
-      headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
-      },
-    }
+    { width: 1200, height: 630 }
   );
+  const png = Buffer.from(await image.arrayBuffer());
+
+  res.setHeader("Content-Type", "image/png");
+  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+  res.send(png);
 }

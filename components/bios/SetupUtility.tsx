@@ -207,7 +207,7 @@ const SetupUtility = ({ name, tabs, onReboot }: Props) => {
                     if (i === selected || !it.detail) run(it.action);
                   }}
                 >
-                  <span className={tab.columns ? "w-[10ch]" : "sm:w-[24ch]"}>
+                  <span className={tab.columns ? "w-[15ch] shrink-0" : "sm:w-[24ch]"}>
                     {it.label}
                   </span>
                   {it.action?.type === "toggleShuffle" ? (

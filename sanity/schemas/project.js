@@ -29,6 +29,12 @@ export const project = {
       of: [{ type: "reference", to: { type: "skill" } }],
     },
     {
+      name: "lastWorkedOn",
+      title: "LastWorkedOn",
+      description: "Projects are listed newest first by this date",
+      type: "date",
+    },
+    {
       name: "linkToBuild",
       title: "LinkToBuild",
       type: "url",
